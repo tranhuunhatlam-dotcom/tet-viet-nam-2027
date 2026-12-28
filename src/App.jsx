@@ -13,7 +13,7 @@ import RoomsPage from './pages/RoomsPage';
 import LeaderboardPage from './pages/LeaderboardPage';
 import ProfilePage from './pages/ProfilePage';
 import HistoryPage from './pages/HistoryPage';
-import TetRaceGame from './games/TetRaceGame';
+import TetFallGame from './games/fall/TetFallGame';
 import BanhChungGame from './games/BanhChungGame';
 import WordChainGame from './games/WordChainGame';
 import { audioEngine } from './utils/audio';
@@ -70,7 +70,7 @@ function MainAppContent() {
   const renderMultiplayerMatch = () => {
     if (!roomData || (roomData.status !== 'PLAYING' && roomData.status !== 'playing')) return null;
     if (roomData.gameType === 'race') {
-      return <TetRaceGame onBackHome={() => handleNavigate('home')} onNotify={notify} />;
+      return <TetFallGame onBackHome={() => handleNavigate('home')} onNotify={notify} />;
     }
     if (roomData.gameType === 'banhchung') {
       return <BanhChungGame onBackHome={() => handleNavigate('home')} onNotify={notify} />;
@@ -88,7 +88,7 @@ function MainAppContent() {
 
     if (activePage === 'games') {
       if (activeGame === 'race') {
-        return <TetRaceGame onBackToGames={() => setActiveGame(null)} onBackHome={() => handleNavigate('home')} onNotify={notify} />;
+        return <TetFallGame onBackToGames={() => setActiveGame(null)} onBackHome={() => handleNavigate('home')} onNotify={notify} />;
       }
       if (activeGame === 'banhchung') {
         return <BanhChungGame onBackToGames={() => setActiveGame(null)} onBackHome={() => handleNavigate('home')} onNotify={notify} />;

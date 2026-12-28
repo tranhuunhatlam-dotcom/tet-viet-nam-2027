@@ -340,7 +340,7 @@ export function RoomProvider({ children }) {
               ended: false,
               ...initialGameState,
             }
-          : { startedAt: Date.now(), ...initialGameState };
+          : { startedAt: Date.now(), round: 1, roundStartedAt: Date.now(), ...initialGameState };
 
       await update(ref(rtdb, `rooms/${activeRoomCode}`), {
         status: 'PLAYING',
