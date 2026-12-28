@@ -348,6 +348,50 @@ export function PlayerProvider({ children }) {
     setPendingGuestData(null);
   }, []);
 
+  const claimDailyReward = useCallback(async () => {
+    if (!currentPlayer || !isFirebaseConfigured || !db) {
+      return { ok: false, error: 'Vui lòng đăng nhập để nhận thưởng hàng ngày.' };
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (currentPlayer.lastDailyClaim === today) {
+      return { ok: false, error: 'Hôm nay bạn đã điểm danh nhận lì xì rồi!' };
+    }
+    const nextXp = (currentPlayer.xp || 0) + 30;
+    const { level: nextLevel } = getLevelInfo(nextXp);
+    await updateDoc(doc(db, 'users', currentPlayer.uid), {
+      coins: (currentPlayer.coins || 0) + 150,
+      xp: nextXp,
+      level: nextLevel,
+      lastDailyClaim: today,
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true, coins: 150, xp: 30 };
+  }, [currentPlayer]);
+
+  const claimDailyQuestReward = useCallback(async () => {
+    if (!currentPlayer || !isFirebaseConfigured || !db) {
+      return { ok: false, error: 'Vui lòng đăng nhập.' };
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (currentPlayer.lastQuestClaim === today) {
+      return { ok: false, error: 'Bạn đã nhận thưởng nhiệm vụ hôm nay rồi!' };
+    }
+    const playedToday = gameHistory.some((m) => (m.createdAt || '').startsWith(today));
+    if (!playedToday) {
+      return { ok: false, error: 'Hãy hoàn thành ít nhất 1 trận đấu hôm nay để nhận thưởng!' };
+    }
+    const nextXp = (currentPlayer.xp || 0) + 40;
+    const { level: nextLevel } = getLevelInfo(nextXp);
+    await updateDoc(doc(db, 'users', currentPlayer.uid), {
+      coins: (currentPlayer.coins || 0) + 120,
+      xp: nextXp,
+      level: nextLevel,
+      lastQuestClaim: today,
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true, coins: 120, xp: 40 };
+  }, [currentPlayer, gameHistory]);
+
   // Atomic Firestore Transaction for Match Reward & History (prevents duplicate matchId claims)
   const recordMatchResult = useCallback(
     async ({
@@ -485,6 +529,8 @@ export function PlayerProvider({ children }) {
         pendingGuestData,
         migrateGuestData,
         dismissGuestData,
+        claimDailyReward,
+        claimDailyQuestReward,
         isFirebaseConfigured,
       }}
     >

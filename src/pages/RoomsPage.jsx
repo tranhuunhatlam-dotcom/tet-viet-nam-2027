@@ -321,6 +321,30 @@ export default function RoomsPage({ onNavigate, onNotify, initialGameType = 'rac
               ))}
             </div>
 
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
+              {['👏', '🔥', '🧧', '😂', '⚡', '🎉'].map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playClick();
+                    sendChatMessage(em);
+                  }}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(245, 197, 66, 0.35)',
+                    background: 'rgba(245, 197, 66, 0.12)',
+                    fontSize: '1.05rem',
+                    cursor: 'pointer',
+                  }}
+                  title={`Gửi biểu cảm ${em}`}
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+
             <form onSubmit={handleSendChat} style={{ display: 'flex', gap: '8px' }}>
               <input
                 type="text"

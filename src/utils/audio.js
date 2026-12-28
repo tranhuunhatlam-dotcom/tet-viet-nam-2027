@@ -48,6 +48,26 @@ class TetAudioEngine {
     this.playTone(680, 0.06, 'triangle', 0.08);
   }
 
+  playJump() {
+    this.playTone(420, 0.09, 'sine', 0.09, 0);
+    this.playTone(640, 0.11, 'sine', 0.08, 0.05);
+  }
+
+  playSlide() {
+    this.playTone(360, 0.08, 'triangle', 0.08, 0);
+    this.playTone(220, 0.1, 'triangle', 0.07, 0.05);
+  }
+
+  playCoin() {
+    this.playTone(880, 0.08, 'sine', 0.1, 0);
+    this.playTone(1174.66, 0.12, 'sine', 0.1, 0.06);
+  }
+
+  playCombo() {
+    this.playTone(659.25, 0.08, 'triangle', 0.09, 0);
+    this.playTone(987.77, 0.14, 'triangle', 0.1, 0.06);
+  }
+
   playWin() {
     // Joyful Vietnamese pentatonic arpeggio (C5 - D5 - E5 - G5 - A5 - C6)
     const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];

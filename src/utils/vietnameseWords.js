@@ -2,7 +2,7 @@
 // Bao gồm các chủ đề: Tết, Đồ ăn, Động vật, Địa danh, Trường học, Cuộc sống
 
 export const INITIAL_WORD_BANK = [
-  // Chủ đề Tết
+  // Chủ đề Tết & Mùa Xuân
   'hoa mai', 'mai vàng', 'vàng bạc', 'bạc hà', 'hà nội', 'nội thành', 'thành công', 'công danh',
   'danh vọng', 'vọng cổ', 'cổ truyền', 'truyền thống', 'thống nhất', 'nhất tâm', 'tâm huyết',
   'hoa đào', 'đào tiên', 'tiên cảnh', 'cảnh đẹp', 'đẹp đẽ', 'hoa cúc', 'cúc vạn',
@@ -17,6 +17,9 @@ export const INITIAL_WORD_BANK = [
   'vượng phát', 'phát tài', 'tài lộc', 'lộc non', 'non nước', 'nước non', 'bình an',
   'an lành', 'lành mạnh', 'mạnh khỏe', 'khỏe khoắn', 'vạn sự', 'sự nghiệp', 'nghiệp lớn',
   'lớn lao', 'lao động', 'động lực', 'lực lượng', 'đoàn viên', 'viên mãn', 'sum vầy',
+  'chúc tết', 'tết đến', 'đến nhà', 'nhà mới', 'mới mẻ', 'câu đối', 'đối đáp', 'đáp án',
+  'án ngữ', 'ngữ văn', 'văn minh', 'minh bạch', 'bạch mã', 'mã đáo', 'đáo xuân',
+  'xuân phân', 'phân vân', 'vân du', 'du xuân', 'xuân sắc', 'sắc màu', 'màu mỡ',
 
   // Đồ ăn & Thức uống
   'dưa hấu', 'hấu đỏ', 'đỏ thắm', 'thắm thiết', 'thiết tha', 'mứt gừng', 'gừng cay',
@@ -25,6 +28,10 @@ export const INITIAL_WORD_BANK = [
   'cười nói', 'nói năng', 'năng động', 'trà xanh', 'xanh tươi', 'tươi cười', 'cà phê',
   'phê bình', 'bình minh', 'bánh mì', 'mì tôm', 'tôm hùm', 'hùm xám', 'xám xịt',
   'phở bò', 'bò viên', 'bún chả', 'chả cá', 'cá chép', 'chép bài', 'bài học',
+  'bánh cuốn', 'cuốn hút', 'hút bụi', 'bụi bặm', 'bánh xèo', 'xèo xèo', 'bún bò',
+  'bò kho', 'kho báu', 'báu vật', 'vật lý', 'lý tưởng', 'tưởng tượng', 'tượng đài',
+  'canh chua', 'chua ngọt', 'ngọt lịm', 'kem tươi', 'tươi tắn', 'tắn mẫn', 'nước mía',
+  'mía lau', 'lau chùi', 'chùi rửa', 'rửa tay', 'tay nghề', 'nghề nghiệp',
 
   // Động vật
   'con dê', 'dê núi', 'núi rừng', 'rừng xanh', 'con mèo', 'mèo mướp', 'con gà',
@@ -32,6 +39,8 @@ export const INITIAL_WORD_BANK = [
   'chim én', 'én nhỏ', 'nhỏ nhắn', 'nhắn tin', 'tin vui', 'vui vẻ', 'vẻ vang',
   'rồng bay', 'bay cao', 'cao quý', 'quý giá', 'giá trị', 'trị giá', 'hổ báo',
   'báo xuân', 'xuân thì', 'thì thầm', 'thầm kín', 'kín đáo', 'đáo để',
+  'voi rừng', 'rừng rậm', 'rậm rạp', 'bướm hoa', 'hoa lan', 'lan tỏa', 'tỏa sáng',
+  'sáng tạo', 'tạo hóa', 'hóa học', 'học tập', 'tập thể', 'thể thao', 'thao trường',
 
   // Địa danh & Thiên nhiên
   'sài gòn', 'gòn bông', 'đà lạt', 'lạt mềm', 'mềm mại', 'hội an', 'an giang',
@@ -39,6 +48,9 @@ export const INITIAL_WORD_BANK = [
   'mơ ước', 'ước mơ', 'hạ long', 'long lanh', 'lanh lợi', 'nha trang', 'trang điểm',
   'điểm tựa', 'tựa lưng', 'lưng chừng', 'chừng mực', 'mực tím', 'tím biếc',
   'sông hồng', 'hồng hào', 'hào phóng', 'phóng khoáng', 'biển cả', 'cả nước',
+  'phú quốc', 'quốc tế', 'tế nhị', 'nhị hoa', 'hoa hậu', 'hậu phương', 'phương nam',
+  'nam bộ', 'bộ đội', 'đội ngũ', 'ngũ sắc', 'sắc nét', 'nét đẹp', 'đẹp mắt',
+  'biển xanh', 'xanh biếc', 'biếc xanh', 'mây trắng', 'trắng tinh', 'tinh khôi',
 
   // Trường học & Cuộc sống
   'học sinh', 'sinh viên', 'viên ngọc', 'ngọc ngà', 'ngà voi', 'thầy cô', 'cô giáo',
@@ -50,6 +62,9 @@ export const INITIAL_WORD_BANK = [
   'hồng phúc', 'tự hào', 'hào hoa', 'hoa sen', 'sen hồng', 'đèn lồng', 'lồng đèn',
   'đèn ông', 'ông đồ', 'đồ chơi', 'chơi chữ', 'chữ viết', 'viết văn', 'văn hóa',
   'hóa thân', 'thân thương', 'thương yêu', 'yêu đời', 'đời sống', 'sống động',
+  'khởi đầu', 'đầu xuân', 'xuân mới', 'mới tinh', 'tinh thần', 'thần tài', 'tài hoa',
+  'hoa lệ', 'lệ phí', 'phí tổn', 'tổn thất', 'thất bại', 'bại trận', 'trận đấu',
+  'đấu trí', 'trí tuệ', 'tuệ nhãn', 'nhãn hiệu', 'hiệu quả', 'quả cảm', 'cảm xúc',
 ];
 
 export function normalizeVietnamese(text) {
@@ -74,7 +89,6 @@ export function validateWordChain(prevPhrase, nextPhrase, usedSet, customBankSet
     return { ok: false, reason: 'Vui lòng nhập cụm từ tiếng Việt có ít nhất 2 tiếng (VD: "mai vàng").' };
   }
 
-  // Only Vietnamese letters and spaces allowed
   if (!/^[\p{L}\s]+$/u.test(cleanNext)) {
     return { ok: false, reason: 'Từ chỉ được chứa chữ cái tiếng Việt, không chứa số hoặc ký tự đặc biệt.' };
   }
@@ -96,4 +110,19 @@ export function validateWordChain(prevPhrase, nextPhrase, usedSet, customBankSet
 
   const inBank = customBankSet.has(cleanNext);
   return { ok: true, normalized: cleanNext, inBank };
+}
+
+export function findHintWord(currentPhrase, usedSet, bankSet) {
+  const parts = getSyllables(currentPhrase);
+  const targetFirst = parts[parts.length - 1];
+  if (!targetFirst) return null;
+
+  for (const w of bankSet) {
+    if (usedSet.has(w)) continue;
+    const wParts = getSyllables(w);
+    if (wParts[0] === targetFirst) {
+      return w;
+    }
+  }
+  return null;
 }

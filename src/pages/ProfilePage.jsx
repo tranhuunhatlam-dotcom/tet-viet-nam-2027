@@ -21,6 +21,8 @@ export default function ProfilePage({ onNotify, onOpenHistory }) {
     pendingGuestData,
     migrateGuestData,
     dismissGuestData,
+    claimDailyReward,
+    claimDailyQuestReward,
   } = usePlayer();
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState(currentPlayer?.name || '');
@@ -79,6 +81,31 @@ export default function ProfilePage({ onNotify, onOpenHistory }) {
     const res = await migrateGuestData();
     if (res?.ok) {
       onNotify?.(`Đã đồng bộ +${res.coins} xu và +${res.score} điểm chơi thử vào tài khoản!`, 'win');
+    }
+  };
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dailyClaimed = currentPlayer.lastDailyClaim === todayStr;
+  const questClaimed = currentPlayer.lastQuestClaim === todayStr;
+  const playedToday = gameHistory.some((m) => (m.createdAt || '').startsWith(todayStr));
+
+  const handleDailyCheckin = async () => {
+    audioEngine.playOpenEnvelope();
+    const res = await claimDailyReward();
+    if (!res.ok) {
+      onNotify?.(res.error, 'error');
+    } else {
+      onNotify?.(`🧧 Điểm danh thành công! Nhận +${res.coins} xu & +${res.xp} XP!`, 'win');
+    }
+  };
+
+  const handleDailyQuest = async () => {
+    audioEngine.playWin();
+    const res = await claimDailyQuestReward();
+    if (!res.ok) {
+      onNotify?.(res.error, 'error');
+    } else {
+      onNotify?.(`🎯 Hoàn thành nhiệm vụ ngày! Nhận +${res.coins} xu & +${res.xp} XP!`, 'win');
     }
   };
 
@@ -213,6 +240,29 @@ export default function ProfilePage({ onNotify, onOpenHistory }) {
             </div>
           </form>
         )}
+      </div>
+
+      {/* Daily Rewards & Quests */}
+      <div className="grid-2" style={{ marginBottom: '24px' }}>
+        <div className="tet-card" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontWeight: 700, color: '#ffe270', fontSize: '1.02rem' }}>🧧 Lì Xì Điểm Danh Hàng Ngày</div>
+            <div style={{ fontSize: '0.84rem', color: '#fde68a' }}>Nhận +150 xu & +30 XP mỗi ngày</div>
+          </div>
+          <button onClick={handleDailyCheckin} disabled={dailyClaimed} className={`btn-tet ${dailyClaimed ? 'btn-outline-gold' : 'btn-gold'}`} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+            {dailyClaimed ? '✓ Đã Nhận Hôm Nay' : 'Nhận Lì Xì'}
+          </button>
+        </div>
+
+        <div className="tet-card" style={{ padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontWeight: 700, color: '#ffe270', fontSize: '1.02rem' }}>🎯 Nhiệm Vụ: Chơi 1 Trận Hôm Nay</div>
+            <div style={{ fontSize: '0.84rem', color: '#fde68a' }}>Thưởng +120 xu & +40 XP ({playedToday ? '1/1' : '0/1'})</div>
+          </div>
+          <button onClick={handleDailyQuest} disabled={questClaimed || !playedToday} className={`btn-tet ${questClaimed ? 'btn-outline-gold' : 'btn-red'}`} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+            {questClaimed ? '✓ Đã Hoàn Thành' : playedToday ? 'Nhận Thưởng' : 'Chưa Xong'}
+          </button>
+        </div>
       </div>
 
       {/* Stats Grid */}
