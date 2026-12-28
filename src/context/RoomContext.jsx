@@ -11,6 +11,7 @@ import {
 } from 'firebase/database';
 import { rtdb, isFirebaseConfigured } from '../firebase/config';
 import { usePlayer } from './PlayerContext';
+import { generateMatchSeed, pickRandomMatchMaps } from '../games/fall/core/randomMapManager';
 
 const RoomContext = createContext(null);
 
@@ -51,7 +52,7 @@ export function RoomProvider({ children }) {
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setPublicRooms(list);
       },
-      () => {}
+      () => { }
     );
     return () => unsub();
   }, []);
@@ -328,19 +329,37 @@ export function RoomProvider({ children }) {
         };
       });
 
-      const mergedGameState =
-        roomData.gameType === 'wordchain'
-          ? {
-              currentWord: 'Hoa mai',
-              usedWords: ['hoa mai'],
-              turnIndex: 0,
-              turnUid: playerIds[0] || currentPlayer.uid,
-              turnStartedAt: Date.now(),
-              round: 1,
-              ended: false,
-              ...initialGameState,
-            }
-          : { startedAt: Date.now(), round: 1, roundStartedAt: Date.now(), ...initialGameState };
+      let mergedGameState;
+      if (roomData.gameType === 'wordchain') {
+        mergedGameState = {
+          currentWord: 'Hoa mai',
+          usedWords: ['hoa mai'],
+          turnIndex: 0,
+          turnUid: playerIds[0] || currentPlayer.uid,
+          turnStartedAt: Date.now(),
+          round: 1,
+          ended: false,
+          ...initialGameState,
+        };
+      } else if (roomData.gameType === 'race') {
+        const matchSeed = initialGameState.seed || generateMatchSeed();
+        const matchOrder = initialGameState.mapOrder || pickRandomMatchMaps(matchSeed);
+        mergedGameState = {
+          startedAt: Date.now(),
+          round: 1,
+          roundStartedAt: Date.now(),
+          seed: matchSeed,
+          mapOrder: matchOrder,
+          ...initialGameState,
+        };
+      } else {
+        mergedGameState = {
+          startedAt: Date.now(),
+          round: 1,
+          roundStartedAt: Date.now(),
+          ...initialGameState,
+        };
+      }
 
       await update(ref(rtdb, `rooms/${activeRoomCode}`), {
         status: 'PLAYING',

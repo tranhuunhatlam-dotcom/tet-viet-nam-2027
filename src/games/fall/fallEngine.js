@@ -12,11 +12,30 @@ const DIVE_SPEED = 16.5;
 
 const OPPONENT_COLORS = [0x2563eb, 0x16a34a, 0xea580c, 0x9333ea, 0x0891b2, 0xdb2777];
 
+export const QUALITY_PRESETS = {
+  low: { label: 'Thấp', pixelRatio: 1.0, shadows: false, maxParticles: 10, decorCount: 14 },
+  medium: { label: 'Trung bình', pixelRatio: 1.35, shadows: true, shadowSize: 512, maxParticles: 20, decorCount: 24 },
+  high: { label: 'Cao', pixelRatio: 1.75, shadows: true, shadowSize: 1024, maxParticles: 30, decorCount: 36 },
+};
+
+export function detectRecommendedQuality() {
+  if (typeof window === 'undefined') return 'medium';
+  const isMobile = window.innerWidth < 768;
+  const cores = navigator?.hardwareConcurrency || 4;
+  if (isMobile || cores <= 2) return 'low';
+  if (cores <= 4) return 'medium';
+  return 'high';
+}
+
 export class TetFallEngine {
   constructor(container, options = {}) {
     this.container = container;
     this.roundNum = options.roundNum || 1;
     this.difficulty = options.difficulty || 'normal';
+    this.mapId = options.mapId || null;
+    this.seed = options.seed || 'TET27_DEFAULT';
+    this.qualityKey = options.quality || detectRecommendedQuality();
+    this.qualityCfg = QUALITY_PRESETS[this.qualityKey] || QUALITY_PRESETS.medium;
     this.isSurvival = this.roundNum === 2;
     this.isEliminated = Boolean(options.initialEliminated);
     this.onStateUpdate = options.onStateUpdate || (() => {});
@@ -24,8 +43,14 @@ export class TetFallEngine {
     this.onEliminated = options.onEliminated || (() => {});
     this.onSyncTransmit = options.onSyncTransmit || (() => {});
 
-    this.mapDef = buildMapDefinition(this.roundNum, this.difficulty);
-    this.simTime = 0;
+    this.mapDef = buildMapDefinition(this.roundNum, this.difficulty, {
+      mapId: this.mapId,
+      seed: this.seed,
+    });
+    // Sync initial simTime with shared roundStartedAt if available
+    this.simTime = options.roundStartedAt
+      ? Math.max(0, (Date.now() - options.roundStartedAt) / 1000)
+      : 0;
     this.accumulator = 0;
     this.lastFrameTime = performance.now();
     this.rafId = null;
@@ -77,6 +102,8 @@ export class TetFallEngine {
     this.hammerMeshes = [];
     this.pusherMeshes = [];
     this.hazardMeshes = [];
+    this.windMeshes = [];
+    this.rollingMeshes = [];
     this.crownMesh = null;
     this.particles = [];
 
@@ -91,32 +118,38 @@ export class TetFallEngine {
     const height = this.container.clientHeight || 500;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x3a050b);
-    this.scene.fog = new THREE.FogExp2(0x3a050b, 0.0085);
+    const skyCol = this.mapDef.skyColor || 0x3a050b;
+    const fogDen = this.mapDef.fogDensity || 0.008;
+    this.scene.background = new THREE.Color(skyCol);
+    this.scene.fog = new THREE.FogExp2(skyCol, fogDen);
 
-    this.camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 260);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 280);
+    this.renderer = new THREE.WebGLRenderer({ antialias: this.qualityKey !== 'low', powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.qualityCfg.pixelRatio));
     this.renderer.setSize(width, height);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = this.qualityCfg.shadows;
+    if (this.qualityCfg.shadows) {
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     this.container.appendChild(this.renderer.domElement);
 
     // Lighting
-    const hemi = new THREE.HemisphereLight(0xffe270, 0x4a040c, 0.85);
+    const hemi = new THREE.HemisphereLight(0xffe270, 0x4a040c, 0.9);
     this.scene.add(hemi);
 
     const dirLight = new THREE.DirectionalLight(0xfff8eb, 1.25);
     dirLight.position.set(18, 35, 16);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(1024, 1024);
-    dirLight.shadow.camera.near = 2;
-    dirLight.shadow.camera.far = 140;
-    const d = 45;
-    dirLight.shadow.camera.left = -d;
-    dirLight.shadow.camera.right = d;
-    dirLight.shadow.camera.top = d;
-    dirLight.shadow.camera.bottom = -d;
+    if (this.qualityCfg.shadows) {
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(this.qualityCfg.shadowSize, this.qualityCfg.shadowSize);
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 160;
+      const d = 55;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+    }
     this.scene.add(dirLight);
 
     // Local Player 3D Character
@@ -124,22 +157,46 @@ export class TetFallEngine {
     this.localChar.root.position.copy(this.player.pos);
     this.scene.add(this.localChar.root);
 
-    // Festive background lanterns & blossom pillars
-    const lanternGeo = new THREE.SphereGeometry(0.9, 10, 10);
-    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-    for (let i = 0; i < 12; i++) {
-      const side = i % 2 === 0 ? -15 : 15;
-      const zPos = 4 - i * 8.5;
-      const lantern = new THREE.Mesh(lanternGeo, lanternMat);
-      lantern.position.set(side, 6 + (i % 3) * 1.4, zPos);
-      this.scene.add(lantern);
+    // InstancedMesh for repeated decorative lanterns & blossoms (low draw calls)
+    const decorCount = this.qualityCfg.decorCount;
+    const lanternGeo = new THREE.SphereGeometry(0.85, 8, 8);
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const instLanterns = new THREE.InstancedMesh(lanternGeo, lanternMat, decorCount);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < decorCount; i++) {
+      const side = i % 2 === 0 ? -15.5 : 15.5;
+      const zPos = 4 - i * (155 / decorCount);
+      dummy.position.set(side, 5.5 + (i % 3) * 1.3, zPos);
+      dummy.updateMatrix();
+      instLanterns.setMatrixAt(i, dummy.matrix);
+    }
+    instLanterns.instanceMatrix.needsUpdate = true;
+    this.scene.add(instLanterns);
+
+    // LOD decorative blossom pillars along the track
+    const pillarGeoHigh = new THREE.CylinderGeometry(0.35, 0.45, 7, 10);
+    const pillarGeoLow = new THREE.BoxGeometry(0.6, 7, 0.6);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.6 });
+    for (let z = -10; z >= -140; z -= 32) {
+      for (const side of [-14, 14]) {
+        const lod = new THREE.LOD();
+        const highMesh = new THREE.Mesh(pillarGeoHigh, pillarMat);
+        const lowMesh = new THREE.Mesh(pillarGeoLow, pillarMat);
+        lod.addLevel(highMesh, 0);
+        lod.addLevel(lowMesh, 45);
+        lod.position.set(side, 3.5, z);
+        this.scene.add(lod);
+      }
     }
   }
 
   _buildMapGeometry() {
     // Platforms
     for (const p of this.mapDef.platforms) {
-      const geo = new THREE.BoxGeometry(p.w, p.h, p.d);
+      const isCylinder = p.shape === 'cylinder';
+      const geo = isCylinder
+        ? new THREE.CylinderGeometry(p.radius || p.w / 2, p.radius || p.w / 2, p.h, 28)
+        : new THREE.BoxGeometry(p.w, p.h, p.d);
       const mat = new THREE.MeshStandardMaterial({
         color: p.color,
         roughness: 0.55,
@@ -166,6 +223,7 @@ export class TetFallEngine {
         baseX: p.x,
         baseY: p.y,
         baseZ: p.z,
+        prevX: p.x,
         vanishTimer: -1,
         respawnTimer: -1,
         active: true,
@@ -229,7 +287,7 @@ export class TetFallEngine {
     }
 
     // Hazard zones
-    for (const hz of this.mapDef.hazards) {
+    for (const hz of this.mapDef.hazards || []) {
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(hz.w, hz.h, hz.d),
         new THREE.MeshBasicMaterial({ color: 0xef4444 })
@@ -237,6 +295,29 @@ export class TetFallEngine {
       mesh.position.set(hz.x, hz.y, hz.z);
       this.scene.add(mesh);
       this.hazardMeshes.push({ def: hz, mesh });
+    }
+
+    // Wind zones
+    for (const wz of this.mapDef.windZones || []) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(wz.w, wz.h, wz.d),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.14, wireframe: true })
+      );
+      mesh.position.set(wz.x, wz.y, wz.z);
+      this.scene.add(mesh);
+      this.windMeshes.push({ def: wz, mesh });
+    }
+
+    // Rolling hazards
+    for (const rh of this.mapDef.rollingHazards || []) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(rh.radius || 1.0, 12, 12),
+        new THREE.MeshStandardMaterial({ color: rh.color || 0x22c55e, roughness: 0.4 })
+      );
+      mesh.position.set(rh.x, rh.y, rh.zStart);
+      mesh.castShadow = this.qualityCfg.shadows;
+      this.scene.add(mesh);
+      this.rollingMeshes.push({ def: rh, mesh });
     }
 
     // Golden Mai Crown (Map 3 Final)
@@ -387,7 +468,7 @@ export class TetFallEngine {
   }
 
   _spawnDust(x, y, z, color = 0xfef3c7) {
-    if (this.particles.length > 28) return;
+    if (this.particles.length >= this.qualityCfg.maxParticles) return;
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.16, 6, 6),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 })
@@ -408,6 +489,7 @@ export class TetFallEngine {
 
     // Update dynamic obstacles (shared deterministic functions of simTime)
     for (const pm of this.platformMeshes) {
+      pm.prevX = pm.mesh.position.x;
       if (pm.def.kind === 'moving') {
         const offset = Math.sin(this.simTime * pm.def.speed) * pm.def.range;
         pm.mesh.position.x = pm.baseX + offset;
@@ -430,6 +512,19 @@ export class TetFallEngine {
             pm.mesh.material.transparent = false;
           }
         }
+      } else if (pm.def.kind === 'shrinking' && pm.def.shrinkAfter) {
+        const remain = pm.def.shrinkAfter - this.simTime;
+        if (remain <= 0) {
+          pm.active = false;
+          pm.mesh.visible = false;
+        } else if (remain <= 3.5) {
+          // Visual warning pulse before disappearing
+          const pulse = 0.45 + 0.55 * Math.abs(Math.sin(this.simTime * 12));
+          pm.mesh.material.transparent = true;
+          pm.mesh.material.opacity = pulse;
+          pm.mesh.material.emissive?.setHex(0xef4444);
+          pm.mesh.material.emissiveIntensity = 0.45;
+        }
       } else if (pm.def.kind === 'seesaw') {
         pm.seesawAngle *= 0.96;
         pm.mesh.rotation.z = pm.seesawAngle;
@@ -449,7 +544,24 @@ export class TetFallEngine {
 
     for (const ps of this.pusherMeshes) {
       ps.prevX = ps.mesh.position.x;
-      ps.mesh.position.x = ps.def.x + Math.sin(this.simTime * ps.def.speed + ps.def.phase) * ps.def.range;
+      const offset = Math.sin(this.simTime * ps.def.speed + ps.def.phase) * ps.def.range;
+      if (ps.def.axis === 'z') {
+        ps.mesh.position.z = ps.def.z + offset;
+      } else {
+        ps.mesh.position.x = ps.def.x + offset;
+      }
+    }
+
+    for (const rm of this.rollingMeshes) {
+      const span = Math.abs(rm.def.zEnd - rm.def.zStart);
+      const travel = ((this.simTime + (rm.def.phase || 0)) * rm.def.speed) % span;
+      const ratio = span > 0 ? travel / span : 0;
+      const dir = rm.def.zEnd >= rm.def.zStart ? 1 : -1;
+      rm.mesh.position.z = rm.def.zStart + dir * travel;
+      if (typeof rm.def.yStart === 'number' && typeof rm.def.yEnd === 'number') {
+        rm.mesh.position.y = rm.def.yStart + (rm.def.yEnd - rm.def.yStart) * ratio;
+      }
+      rm.mesh.rotation.x += dir * rm.def.speed * dt * 0.8;
     }
 
     if (this.crownMesh) {
@@ -554,8 +666,12 @@ export class TetFallEngine {
 
       const halfW = d.w / 2 + PLAYER_RADIUS * 0.65;
       const halfD = d.d / 2 + PLAYER_RADIUS * 0.65;
+      const onSurface =
+        d.shape === 'cylinder'
+          ? Math.hypot(p.pos.x - px, p.pos.z - pz) <= (d.radius || d.w / 2) + PLAYER_RADIUS * 0.5
+          : Math.abs(p.pos.x - px) <= halfW && Math.abs(p.pos.z - pz) <= halfD;
 
-      if (Math.abs(p.pos.x - px) <= halfW && Math.abs(p.pos.z - pz) <= halfD) {
+      if (onSurface) {
         let surfaceY = py + d.h / 2;
         if (d.kind === 'ramp') {
           const dz = p.pos.z - pz;
@@ -575,8 +691,14 @@ export class TetFallEngine {
           p.grounded = true;
 
           // Special platform effects
-          if (d.kind === 'conveyor') {
-            p.pos.z += (d.pushZ || 4) * dt;
+          if (d.kind === 'moving') {
+            p.pos.x += pm.mesh.position.x - pm.prevX;
+          } else if (d.kind === 'conveyor') {
+            let push = d.pushZ || 4;
+            if (d.reversePeriod && Math.floor(this.simTime / d.reversePeriod) % 2 === 1) {
+              push = -push;
+            }
+            p.pos.z += push * dt;
           } else if (d.kind === 'tilted') {
             p.vel.x -= Math.sin(d.tiltZ || 0.14) * 14 * dt;
           } else if (d.kind === 'bounce') {
@@ -646,8 +768,13 @@ export class TetFallEngine {
         p.pos.y < py + ps.def.h / 2 &&
         p.pos.y + 1.8 > py - ps.def.h / 2
       ) {
-        const dir = p.pos.x >= px ? 1 : -1;
-        p.vel.x = dir * 13;
+        if (ps.def.axis === 'z') {
+          const dirZ = p.pos.z >= pz ? 1 : -1;
+          p.vel.z = dirZ * 13;
+        } else {
+          const dir = p.pos.x >= px ? 1 : -1;
+          p.vel.x = dir * 13;
+        }
         p.vel.y = 4.5;
         p.stunTimer = 0.35;
         audioEngine.playLose();
@@ -664,6 +791,36 @@ export class TetFallEngine {
         p.vel.y = 10;
         p.stunTimer = 0.45;
         audioEngine.playLose();
+      }
+    }
+
+    // Wind zones
+    for (const wz of this.windMeshes) {
+      const wd = wz.def;
+      if (
+        Math.abs(p.pos.x - wd.x) < wd.w / 2 &&
+        Math.abs(p.pos.y + 0.8 - wd.y) < wd.h / 2 &&
+        Math.abs(p.pos.z - wd.z) < wd.d / 2
+      ) {
+        p.vel.x += (wd.forceX || 0) * dt;
+        p.vel.z += (wd.forceZ || 0) * dt;
+      }
+    }
+
+    // Rolling hazards collision
+    for (const rm of this.rollingMeshes) {
+      const rPos = rm.mesh.position;
+      const dist = Math.hypot(p.pos.x - rPos.x, p.pos.y + 0.8 - rPos.y, p.pos.z - rPos.z);
+      if (dist < (rm.def.radius || 1.0) + PLAYER_RADIUS) {
+        const dx = p.pos.x - rPos.x;
+        const dz = p.pos.z - rPos.z;
+        const len = Math.hypot(dx, dz) || 1;
+        p.vel.x = (dx / len) * 14;
+        p.vel.z = (dz / len) * 14;
+        p.vel.y = 7.0;
+        p.stunTimer = 0.5;
+        audioEngine.playLose();
+        this._spawnDust(p.pos.x, p.pos.y + 0.5, p.pos.z, 0xef4444);
       }
     }
 

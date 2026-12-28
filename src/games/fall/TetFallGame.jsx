@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Trophy, Clock, Users, RotateCcw, ArrowUp, Zap, Crown } from 'lucide-react';
-import { ref, update } from 'firebase/database';
+import { ref, update, runTransaction } from 'firebase/database';
 import GameHeader from '../../components/GameHeader';
 import { usePlayer } from '../../context/PlayerContext';
 import { useRoom } from '../../context/RoomContext';
 import { rtdb } from '../../firebase/config';
 import { audioEngine } from '../../utils/audio';
 import { triggerWinConfetti, triggerFireworksBurst } from '../../utils/effects';
-import { TetFallEngine } from './fallEngine';
+import { TetFallEngine, QUALITY_PRESETS, detectRecommendedQuality } from './fallEngine';
 import { buildMapDefinition, DIFFICULTY_PRESETS } from './fallMaps';
+import { generateMatchSeed, pickRandomMatchMaps, resolveMatchMap } from './core/randomMapManager';
+import { MapLoadingManager } from './core/mapLoadingManager';
+import { MAP_TYPES, getMapsByType } from './maps/mapRegistry';
 
 function VirtualJoystick({ onMove }) {
   const baseRef = useRef(null);
@@ -84,7 +87,11 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
   const mpRound = isMultiplayer ? roomData.gameState?.round || 1 : null;
 
   const [difficulty, setDifficulty] = useState(roomData?.level || 'normal');
+  const [quality, setQuality] = useState(() => detectRecommendedQuality());
+  const [singleSeed, setSingleSeed] = useState(() => generateMatchSeed());
+  const [singleOrder, setSingleOrder] = useState(() => pickRandomMatchMaps(generateMatchSeed()));
   const [roundNum, setRoundNum] = useState(mpRound || 1);
+  const [loadingState, setLoadingState] = useState({ status: 'idle', error: null });
   const isResuming = Boolean(isMultiplayer && myRoomPlayer && (myRoomPlayer.progress > 0 || myRoomPlayer.cpIndex > 0));
   const [countdown, setCountdown] = useState(isResuming ? 0 : 3);
   const [phase, setPhase] = useState(
@@ -96,11 +103,26 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
           ? 'playing'
           : 'countdown'
   ); // countdown | playing | qualified | eliminated | champion | summary
-  const [timeLeft, setTimeLeft] = useState(() => buildMapDefinition(mpRound || 1, roomData?.level || 'normal').duration);
+
+  const activeMapInfo = isMultiplayer
+    ? resolveMatchMap(roomData?.gameState, roundNum)
+    : {
+        seed: singleSeed,
+        mapId: singleOrder[Math.max(0, Math.min(2, roundNum - 1))],
+        roundStartedAt: null,
+      };
+
+  const mapDef = buildMapDefinition(roundNum, difficulty, {
+    mapId: activeMapInfo.mapId,
+    seed: activeMapInfo.seed,
+  });
+
+  const [timeLeft, setTimeLeft] = useState(() => mapDef.duration);
   const [hud, setHud] = useState({ progress: 0, cpIndex: 0, anim: 'idle' });
 
   const containerRef = useRef(null);
   const engineRef = useRef(null);
+  const loadingMgrRef = useRef(null);
   const matchIdRef = useRef(roomData?.matchId || '');
   const rewardClaimedRef = useRef(false);
 
@@ -119,11 +141,13 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
         setPhase('countdown');
         setCountdown(3);
       }
-      setTimeLeft(buildMapDefinition(mpRound, difficulty).duration);
+      const nextDef = buildMapDefinition(mpRound, difficulty, {
+        mapId: resolveMatchMap(roomData?.gameState, mpRound).mapId,
+        seed: roomData?.gameState?.seed,
+      });
+      setTimeLeft(nextDef.duration);
     }
-  }, [isMultiplayer, mpRound, roundNum, myRoomPlayer?.eliminated, difficulty]);
-
-  const mapDef = buildMapDefinition(roundNum, difficulty);
+  }, [isMultiplayer, mpRound, roundNum, myRoomPlayer?.eliminated, difficulty, roomData?.gameState]);
 
   const claimRewardOnce = useCallback(
     (won, finalProgress) => {
@@ -147,13 +171,18 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
     [recordMatchResult, roundNum]
   );
 
-  // Initialize & dispose Three.js Engine
+  // Initialize & dispose Three.js Engine via MapLoadingManager (safe dispose + fallback)
   useEffect(() => {
     if (!containerRef.current) return;
+    if (!loadingMgrRef.current) {
+      loadingMgrRef.current = new MapLoadingManager((st) => setLoadingState(st));
+    }
 
-    const engine = new TetFallEngine(containerRef.current, {
+    const commonCallbacks = {
       roundNum,
       difficulty,
+      quality,
+      roundStartedAt: activeMapInfo.roundStartedAt,
       initialEliminated: Boolean(myRoomPlayer?.eliminated),
       initialPos: isResuming
         ? {
@@ -166,12 +195,28 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
           }
         : null,
       onStateUpdate: (st) => setHud(st),
-      onFinishRound: (prog) => {
+      onFinishRound: async (prog) => {
         if (roundNum === 3) {
-          setPhase('champion');
-          triggerFireworksBurst();
-          claimRewardOnce(true, 100);
-          onNotify?.('👑 CHÚC MỪNG! Bạn đã chạm Vương Miện Mai Vàng & Vô Địch!', 'win');
+          if (isMultiplayer && rtdb && currentPlayer && roomData?.code) {
+            const winRef = ref(rtdb, `rooms/${roomData.code}/gameState/winnerUid`);
+            const tx = await runTransaction(winRef, (curr) => (curr ? curr : currentPlayer.uid));
+            const isFirstWinner = tx.snapshot.val() === currentPlayer.uid;
+            if (isFirstWinner) {
+              setPhase('champion');
+              triggerFireworksBurst();
+              claimRewardOnce(true, 100);
+              onNotify?.('👑 CHÚC MỪNG! Bạn là người đầu tiên chạm Vương Miện Mai Vàng!', 'win');
+            } else {
+              setPhase('eliminated');
+              claimRewardOnce(false, prog);
+              onNotify?.('🥈 Đã có người chạm Vương Miện trước bạn một tích tắc!', 'info');
+            }
+          } else {
+            setPhase('champion');
+            triggerFireworksBurst();
+            claimRewardOnce(true, 100);
+            onNotify?.('👑 CHÚC MỪNG! Bạn đã chạm Vương Miện Mai Vàng & Vô Địch!', 'win');
+          }
         } else {
           setPhase('qualified');
           audioEngine.playWin();
@@ -203,16 +248,32 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
           update(ref(rtdb, `rooms/${roomData.code}/players/${currentPlayer.uid}`), payload);
         }
       },
-    });
+    };
 
-    engineRef.current = engine;
+    const res = loadingMgrRef.current.transitionTo(
+      () =>
+        new TetFallEngine(containerRef.current, {
+          ...commonCallbacks,
+          mapId: activeMapInfo.mapId,
+          seed: activeMapInfo.seed,
+        }),
+      () =>
+        new TetFallEngine(containerRef.current, {
+          ...commonCallbacks,
+          mapId: null,
+          seed: activeMapInfo.seed,
+        })
+    );
+
+    engineRef.current = res.handle || null;
+
     return () => {
-      engine.dispose();
+      loadingMgrRef.current?.disposeCurrent();
       engineRef.current = null;
     };
-    // Re-init engine only on roundNum or difficulty change
+    // Re-init engine on roundNum, difficulty, quality, or mapId change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roundNum, difficulty]);
+  }, [roundNum, difficulty, quality, activeMapInfo.mapId]);
 
   // Update opponents in engine when RTDB updates
   useEffect(() => {
@@ -242,11 +303,16 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
     return () => clearTimeout(t);
   }, [phase, countdown]);
 
-  // Round Timer
+  // Round Timer (synchronized with roundStartedAt in Multiplayer)
   useEffect(() => {
     if (phase !== 'playing') return;
     const t = setTimeout(() => {
-      if (timeLeft <= 1) {
+      const nextRem =
+        isMultiplayer && activeMapInfo.roundStartedAt
+          ? Math.max(0, mapDef.duration - Math.floor((Date.now() - activeMapInfo.roundStartedAt) / 1000))
+          : timeLeft - 1;
+
+      if (nextRem <= 0) {
         setTimeLeft(0);
         if (roundNum === 2) {
           // Survived Round 2!
@@ -261,11 +327,11 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
           onNotify?.('⏰ Hết giờ vòng đấu!', 'error');
         }
       } else {
-        setTimeLeft((v) => v - 1);
+        setTimeLeft(nextRem);
       }
     }, 1000);
     return () => clearTimeout(t);
-  }, [phase, timeLeft, roundNum, claimRewardOnce, hud.progress, onNotify]);
+  }, [phase, timeLeft, roundNum, claimRewardOnce, hud.progress, onNotify, isMultiplayer, activeMapInfo.roundStartedAt, mapDef.duration]);
 
   const handleNextRound = async () => {
     audioEngine.playClick();
@@ -282,22 +348,34 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
       });
     } else if (!isMultiplayer) {
       setRoundNum(nextR);
-      setTimeLeft(buildMapDefinition(nextR, difficulty).duration);
+      const nextMapId = singleOrder[nextR - 1];
+      setTimeLeft(buildMapDefinition(nextR, difficulty, { mapId: nextMapId, seed: singleSeed }).duration);
       setCountdown(3);
       setPhase('countdown');
     }
   };
 
-  const handleRestartSingle = (newDiff = difficulty) => {
+  const handleRestartSingle = (newDiff = difficulty, customMapId = null, customRound = 1) => {
     audioEngine.playClick();
+    const newSeed = generateMatchSeed();
+    const nextOrder = pickRandomMatchMaps(newSeed);
+    if (customMapId) {
+      nextOrder[customRound - 1] = customMapId;
+    }
     matchIdRef.current = `single_fall_${Date.now()}`;
     rewardClaimedRef.current = false;
+    setSingleSeed(newSeed);
+    setSingleOrder(nextOrder);
     setDifficulty(newDiff);
-    setRoundNum(1);
-    setTimeLeft(buildMapDefinition(1, newDiff).duration);
+    setRoundNum(customRound);
+    setTimeLeft(buildMapDefinition(customRound, newDiff, { mapId: nextOrder[customRound - 1], seed: newSeed }).duration);
     setCountdown(3);
     setPhase('countdown');
   };
+
+  const currentTypePool = getMapsByType(
+    roundNum === 1 ? MAP_TYPES.RACE : roundNum === 2 ? MAP_TYPES.SURVIVAL : MAP_TYPES.FINAL
+  );
 
   const playersList = isMultiplayer ? Object.values(roomData.players || {}) : [];
   const aliveCount = isMultiplayer ? playersList.filter((p) => !p.eliminated).length : 1;
@@ -313,18 +391,67 @@ export default function TetFallGame({ onBackToGames, onBackHome, onNotify }) {
         onBackHome={onBackHome}
       />
 
-      {!isMultiplayer && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
-          {Object.entries(DIFFICULTY_PRESETS).map(([k, cfg]) => (
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+        {!isMultiplayer &&
+          Object.entries(DIFFICULTY_PRESETS).map(([k, cfg]) => (
             <button
               key={k}
-              onClick={() => handleRestartSingle(k)}
+              onClick={() => handleRestartSingle(k, activeMapInfo.mapId, roundNum)}
               className={`btn-tet ${difficulty === k ? 'btn-gold' : 'btn-outline-gold'}`}
-              style={{ padding: '6px 14px', fontSize: '0.82rem' }}
+              style={{ padding: '6px 12px', fontSize: '0.8rem' }}
             >
-              Độ khó: {cfg.label}
+              {cfg.label}
             </button>
           ))}
+
+        {!isMultiplayer && (
+          <select
+            value={activeMapInfo.mapId}
+            onChange={(e) => handleRestartSingle(difficulty, e.target.value, roundNum)}
+            style={{
+              padding: '6px 12px',
+              borderRadius: '999px',
+              background: '#380208',
+              color: '#ffe270',
+              border: '1px solid #f5c542',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+            }}
+            aria-label="Chọn bản đồ"
+          >
+            {currentTypePool.map((m) => (
+              <option key={m.id} value={m.id}>
+                🗺️ {m.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <select
+          value={quality}
+          onChange={(e) => setQuality(e.target.value)}
+          style={{
+            padding: '6px 12px',
+            borderRadius: '999px',
+            background: '#380208',
+            color: '#fde68a',
+            border: '1px solid rgba(245,197,66,0.45)',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+          }}
+          aria-label="Chất lượng đồ họa"
+        >
+          {Object.entries(QUALITY_PRESETS).map(([qk, qcfg]) => (
+            <option key={qk} value={qk}>
+              ⚙️ Đồ họa: {qcfg.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {loadingState.status === 'error' && (
+        <div className="tet-card" style={{ padding: '12px', marginBottom: '12px', color: '#fca5a5', textAlign: 'center' }}>
+          Lỗi tải bản đồ: {loadingState.error}
         </div>
       )}
 

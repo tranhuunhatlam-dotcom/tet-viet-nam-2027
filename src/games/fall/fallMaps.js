@@ -1,7 +1,8 @@
-// Định nghĩa 3 bản đồ 3D cho Tết Fall Challenge:
-// Map 1: RACE (Đường đua vượt chướng ngại vật)
-// Map 2: SURVIVAL (Đấu trường sàn biến mất & búa quét)
-// Map 3: FINAL (Chung kết leo dốc bập bênh tranh Vương Miện Mai Vàng)
+import { buildRaceMap } from './maps/mapBuildersRace.js';
+import { buildSurvivalMap } from './maps/mapBuildersSurvival.js';
+import { buildFinalMap } from './maps/mapBuildersFinal.js';
+
+// Định nghĩa bản đồ 3D cho Tết Fall Challenge (bao gồm fallback 3 map cũ an toàn)
 
 export const DIFFICULTY_PRESETS = {
   easy: { label: 'Dễ', speedMult: 0.78, hazardRate: 0.85 },
@@ -9,7 +10,21 @@ export const DIFFICULTY_PRESETS = {
   hard: { label: 'Khó', speedMult: 1.28, hazardRate: 1.2 },
 };
 
-export function buildMapDefinition(roundNum, difficulty = 'normal') {
+export function buildMapDefinition(roundNum, difficulty = 'normal', options = {}) {
+  const { mapId = null, seed = 'TET27_DEFAULT' } = options;
+  if (roundNum === 1 && mapId) {
+    const raceDef = buildRaceMap(mapId, seed, difficulty);
+    if (raceDef) return raceDef;
+  }
+  if (roundNum === 2 && mapId) {
+    const survDef = buildSurvivalMap(mapId, seed, difficulty);
+    if (survDef) return survDef;
+  }
+  if (roundNum === 3 && mapId) {
+    const finalDef = buildFinalMap(mapId, seed, difficulty);
+    if (finalDef) return finalDef;
+  }
+
   const diff = DIFFICULTY_PRESETS[difficulty] || DIFFICULTY_PRESETS.normal;
 
   if (roundNum === 1) {
