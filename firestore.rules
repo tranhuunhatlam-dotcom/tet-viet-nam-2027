@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.coins == 1000
+        && request.resource.data.totalScore == 0
+        && request.resource.data.xp == 0
+        && request.resource.data.level == 1
+        && request.resource.data.gamesPlayed == 0
+        && request.resource.data.gamesWon == 0;
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.coins >= 0
+        && request.resource.data.totalScore >= 0
+        && request.resource.data.coins <= resource.data.coins + 450
+        && request.resource.data.totalScore <= resource.data.totalScore + 600
+        && request.resource.data.xp <= resource.data.xp + 100
+        && request.resource.data.gamesPlayed <= resource.data.gamesPlayed + 1
+        && request.resource.data.gamesWon <= resource.data.gamesWon + 1;
+      allow delete: if false;
+    }
+
+    match /gameHistory/{historyId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.coinsEarned >= 0
+        && request.resource.data.coinsEarned <= 450
+        && request.resource.data.scoreEarned >= 0
+        && request.resource.data.scoreEarned <= 600
+        && !exists(/databases/$(database)/documents/gameHistory/$(historyId));
+      allow update, delete: if false;
+    }
+  }
+}

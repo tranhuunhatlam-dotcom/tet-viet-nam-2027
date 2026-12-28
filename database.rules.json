@@ -1,0 +1,37 @@
+{
+  "rules": {
+    "presence": {
+      "$uid": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "rooms": {
+      ".read": "auth != null",
+      "$roomCode": {
+        ".read": "auth != null && (!data.exists() || data.child('isPrivate').val() === false || data.child('players').hasChild(auth.uid))",
+        ".write": "auth != null && (!data.exists() || data.child('hostId').val() === auth.uid || (!data.child('players').hasChild(auth.uid) && data.child('status').val() === 'WAITING' && newData.child('players').hasChild(auth.uid)))",
+        "status": {
+          ".write": "auth != null && (!data.exists() || root.child('rooms').child($roomCode).child('hostId').val() === auth.uid)"
+        },
+        "hostId": {
+          ".write": "auth != null && (!data.exists() || root.child('rooms').child($roomCode).child('hostId').val() === auth.uid)"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || root.child('rooms').child($roomCode).child('hostId').val() === auth.uid)",
+            ".validate": "!newData.exists() || (newData.child('progress').val() >= 0 && newData.child('progress').val() <= 100 && newData.child('score').val() >= 0 && newData.child('score').val() <= 1500)"
+          }
+        },
+        "chat": {
+          "$msgId": {
+            ".write": "auth != null && root.child('rooms').child($roomCode).child('players').hasChild(auth.uid) && (newData.child('senderId').val() === auth.uid || newData.child('isSystem').val() === true)"
+          }
+        },
+        "gameState": {
+          ".write": "auth != null && root.child('rooms').child($roomCode).child('players').hasChild(auth.uid)"
+        }
+      }
+    }
+  }
+}
