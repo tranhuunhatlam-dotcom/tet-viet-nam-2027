@@ -22,6 +22,7 @@ const GAME_NAMES = {
   race: '🏎️ Đường Đua Vượt Chướng Ngại Vật Ngày Tết',
   banhchung: '🟩 Đại Chiến Gói Bánh Chưng',
   wordchain: '🔤 Nối Từ Siêu Tốc',
+  kitchen: '🍳 Tết Kitchen Battle 3D',
 };
 
 export default function RoomsPage({ onNavigate, onNotify, initialGameType = 'race' }) {
@@ -425,6 +426,7 @@ export default function RoomsPage({ onNavigate, onNotify, initialGameType = 'rac
               <option value="race">🏎️ Đường Đua Vượt Chướng Ngại Vật Ngày Tết</option>
               <option value="banhchung">🟩 Đại Chiến Gói Bánh Chưng</option>
               <option value="wordchain">🔤 Nối Từ Siêu Tốc</option>
+              <option value="kitchen">🍳 Tết Kitchen Battle 3D (2–4 người)</option>
             </select>
           </div>
 

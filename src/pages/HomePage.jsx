@@ -9,6 +9,7 @@ import {
   RaceIllustration,
   BanhChungIllustration,
   WordChainIllustration,
+  KitchenIllustration,
 } from '../components/BoothIllustrations';
 
 const TET_2027_TARGET = new Date('2027-02-06T00:00:00+07:00').getTime();
@@ -44,6 +45,13 @@ const BOOTHS = [
     title: 'Nối Từ Siêu Tốc',
     desc: 'Đấu trường ngôn ngữ tiếng Việt gay cấn, nối chữ chuẩn xác trước khi đồng hồ đếm ngược về 0!',
     Illustration: WordChainIllustration,
+  },
+  {
+    id: 'kitchen',
+    boothLabel: 'GIAN HÀNG 04',
+    title: 'Tết Kitchen Battle 3D',
+    desc: 'Phối hợp 2–4 đầu bếp chế biến 6 món Tết cổ truyền trong căn bếp 3D sống động trước khi hết giờ!',
+    Illustration: KitchenIllustration,
   },
 ];
 
@@ -172,7 +180,7 @@ export default function HomePage({ onNavigate, onSelectGame, onCreateRoomForGame
         <h2 className="font-display text-gold-gradient" style={{ fontSize: '1.85rem', marginBottom: '20px', textAlign: 'center' }}>
           🎪 Khu Gian Hàng Trò Chơi Hội Chợ Tết
         </h2>
-        <div className="grid-3">
+        <div className="grid-2">
           {BOOTHS.map((booth) => {
             const activeCount = getPlayersInGame(booth.id);
             const Illustration = booth.Illustration;

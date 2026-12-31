@@ -6,6 +6,7 @@ import {
   RaceIllustration,
   BanhChungIllustration,
   WordChainIllustration,
+  KitchenIllustration,
 } from '../components/BoothIllustrations';
 
 const GAMES = [
@@ -33,6 +34,14 @@ const GAMES = [
     tags: ['Từ điển Việt', 'Chơi nhóm / 1vs1', 'Multiplayer'],
     Illustration: WordChainIllustration,
   },
+  {
+    id: 'kitchen',
+    boothLabel: 'GIAN HÀNG 04',
+    title: 'Tết Kitchen Battle 3D',
+    desc: 'Vào bếp 3D cùng đồng đội chế biến 6 món Tết cổ truyền: thái, nấu nồi/chảo, xếp đĩa và giao đơn đúng hạn!',
+    tags: ['3D Co-op', '2–4 Người', 'Solo 2 Đầu Bếp'],
+    Illustration: KitchenIllustration,
+  },
 ];
 
 export default function GamesHubPage({ onSelectGame, onCreateRoomForGame }) {
@@ -50,7 +59,7 @@ export default function GamesHubPage({ onSelectGame, onCreateRoomForGame }) {
         </p>
       </div>
 
-      <div className="grid-3">
+      <div className="grid-2">
         {GAMES.map((g) => {
           const Illustration = g.Illustration;
           return (

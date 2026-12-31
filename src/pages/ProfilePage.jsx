@@ -8,6 +8,7 @@ const GAME_LABELS = {
   race: '🏎️ Đường Đua Ngày Tết',
   banhchung: '🟩 Gói Bánh Chưng',
   wordchain: '🔤 Nối Từ Siêu Tốc',
+  kitchen: '🍳 Tết Kitchen Battle 3D',
 };
 
 export default function ProfilePage({ onNotify, onOpenHistory }) {

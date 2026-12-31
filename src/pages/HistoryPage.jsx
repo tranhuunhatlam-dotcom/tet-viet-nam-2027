@@ -7,6 +7,7 @@ const GAME_LABELS = {
   race: '🏎️ Đường Đua Ngày Tết',
   banhchung: '🟩 Đại Chiến Gói Bánh Chưng',
   wordchain: '🔤 Nối Từ Siêu Tốc',
+  kitchen: '🍳 Tết Kitchen Battle 3D',
 };
 
 export default function HistoryPage({ onBackProfile }) {
@@ -78,6 +79,7 @@ export default function HistoryPage({ onBackProfile }) {
           { id: 'race', label: '🏎️ Đường Đua' },
           { id: 'banhchung', label: '🟩 Gói Bánh Chưng' },
           { id: 'wordchain', label: '🔤 Nối Từ' },
+          { id: 'kitchen', label: '🍳 Bếp Tết 3D' },
         ].map((f) => (
           <button
             key={f.id}

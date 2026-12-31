@@ -108,7 +108,7 @@ export function PlayerProvider({ children }) {
           gamesPlayed: 0,
           gamesWon: 0,
           badges: ['Người chơi mới'],
-          gameScores: { race: 0, banhchung: 0, wordchain: 0 },
+          gameScores: { race: 0, banhchung: 0, wordchain: 0, kitchen: 0 },
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -239,7 +239,7 @@ export function PlayerProvider({ children }) {
         gamesPlayed: 0,
         gamesWon: 0,
         badges: ['Người chơi mới'],
-        gameScores: { race: 0, banhchung: 0, wordchain: 0 },
+        gameScores: { race: 0, banhchung: 0, wordchain: 0, kitchen: 0 },
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -457,7 +457,7 @@ export function PlayerProvider({ children }) {
           const levelUpBonus = leveledUp ? 100 * (nextLevel - prevLevel) : 0;
 
           const nextGameScores = {
-            ...(u.gameScores || { race: 0, banhchung: 0, wordchain: 0 }),
+            ...(u.gameScores || { race: 0, banhchung: 0, wordchain: 0, kitchen: 0 }),
             [gameType]: ((u.gameScores || {})[gameType] || 0) + safeScore,
           };
 

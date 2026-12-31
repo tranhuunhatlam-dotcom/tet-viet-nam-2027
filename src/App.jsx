@@ -16,6 +16,7 @@ import HistoryPage from './pages/HistoryPage';
 import TetFallGame from './games/fall/TetFallGame';
 import BanhChungGame from './games/BanhChungGame';
 import WordChainGame from './games/WordChainGame';
+import TetKitchenGame from './games/kitchen/TetKitchenGame';
 import { audioEngine } from './utils/audio';
 
 function MainAppContent() {
@@ -78,6 +79,9 @@ function MainAppContent() {
     if (roomData.gameType === 'wordchain') {
       return <WordChainGame onBackHome={() => handleNavigate('home')} onNotify={notify} />;
     }
+    if (roomData.gameType === 'kitchen') {
+      return <TetKitchenGame onBackHome={() => handleNavigate('home')} onNotify={notify} />;
+    }
     return null;
   };
 
@@ -95,6 +99,9 @@ function MainAppContent() {
       }
       if (activeGame === 'wordchain') {
         return <WordChainGame onBackToGames={() => setActiveGame(null)} onBackHome={() => handleNavigate('home')} onNotify={notify} />;
+      }
+      if (activeGame === 'kitchen') {
+        return <TetKitchenGame onBackToGames={() => setActiveGame(null)} onBackHome={() => handleNavigate('home')} onNotify={notify} />;
       }
       return <GamesHubPage onSelectGame={handleSelectGame} onCreateRoomForGame={handleCreateRoomForGame} />;
     }

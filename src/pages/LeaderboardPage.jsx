@@ -10,6 +10,7 @@ const FILTERS = [
   { id: 'race', label: '🏎️ Đường đua' },
   { id: 'banhchung', label: '🟩 Bánh chưng' },
   { id: 'wordchain', label: '🔤 Nối từ' },
+  { id: 'kitchen', label: '🍳 Bếp Tết 3D' },
 ];
 
 export default function LeaderboardPage() {

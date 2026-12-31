@@ -12,6 +12,7 @@ import {
 import { rtdb, isFirebaseConfigured } from '../firebase/config';
 import { usePlayer } from './PlayerContext';
 import { generateMatchSeed, pickRandomMatchMaps } from '../games/fall/core/randomMapManager';
+import { createOrderManager, MATCH_DURATION_SEC } from '../games/kitchen/kitchenOrders';
 
 const RoomContext = createContext(null);
 
@@ -350,6 +351,19 @@ export function RoomProvider({ children }) {
           roundStartedAt: Date.now(),
           seed: matchSeed,
           mapOrder: matchOrder,
+          ...initialGameState,
+        };
+      } else if (roomData.gameType === 'kitchen') {
+        const matchSeed = initialGameState.seed || generateMatchSeed();
+        const orderMgr = createOrderManager({ seed: matchSeed });
+        mergedGameState = {
+          startedAt: Date.now(),
+          round: 1,
+          roundStartedAt: Date.now(),
+          durationSec: MATCH_DURATION_SEC,
+          seed: matchSeed,
+          stations: {},
+          ordersState: orderMgr.serializeState(0),
           ...initialGameState,
         };
       } else {

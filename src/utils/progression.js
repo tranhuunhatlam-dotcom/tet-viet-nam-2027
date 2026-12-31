@@ -30,6 +30,7 @@ export const BADGE_DEFINITIONS = [
   { id: 'Cao thủ đường đua', icon: '🏎️', desc: 'Đạt từ 300 điểm ở Đường Đua Ngày Tết' },
   { id: 'Vua gói bánh chưng', icon: '🟩', desc: 'Đạt từ 300 điểm ở Đại Chiến Gói Bánh Chưng' },
   { id: 'Bậc thầy nối từ', icon: '🔤', desc: 'Đạt từ 300 điểm ở Nối Từ Siêu Tốc' },
+  { id: 'Vua Đầu Bếp Tết', icon: '🍳', desc: 'Đạt từ 300 điểm ở Tết Kitchen Battle 3D' },
   { id: 'Chiến thắng 10 trận', icon: '🔥', desc: 'Thắng ít nhất 10 trận đấu' },
   { id: 'Chiến thắng 50 trận', icon: '👑', desc: 'Thắng ít nhất 50 trận đấu' },
   { id: 'Người chơi chăm chỉ', icon: '⚡', desc: 'Hoàn thành ít nhất 15 trận đấu' },
@@ -48,6 +49,7 @@ export function computeEarnedBadges(profile, rankIndex = null) {
   if ((gameScores.race || 0) >= 300) badges.add('Cao thủ đường đua');
   if ((gameScores.banhchung || 0) >= 300) badges.add('Vua gói bánh chưng');
   if ((gameScores.wordchain || 0) >= 300) badges.add('Bậc thầy nối từ');
+  if ((gameScores.kitchen || 0) >= 300) badges.add('Vua Đầu Bếp Tết');
   if (wins >= 10) badges.add('Chiến thắng 10 trận');
   if (wins >= 50) badges.add('Chiến thắng 50 trận');
   if (played >= 15) badges.add('Người chơi chăm chỉ');
@@ -62,4 +64,5 @@ export const GAME_MAX_REWARDS = {
   race: { maxScore: 500, maxCoins: 300 },
   banhchung: { maxScore: 500, maxCoins: 300 },
   wordchain: { maxScore: 600, maxCoins: 350 },
+  kitchen: { maxScore: 600, maxCoins: 350 },
 };

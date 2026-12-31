@@ -144,3 +144,31 @@ export function WordChainIllustration() {
     </svg>
   );
 }
+
+export function KitchenIllustration() {
+  return (
+    <svg viewBox="0 0 320 170" style={{ width: '100%', height: '165px', borderRadius: '14px', display: 'block' }} role="img" aria-label="Minh họa Tết Kitchen Battle 3D">
+      <defs>
+        <linearGradient id="kitchen3dBg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7a0916" />
+          <stop offset="100%" stopColor="#3b040a" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="170" rx="14" fill="url(#kitchen3dBg)" />
+      {/* Kitchen Counter */}
+      <rect x="30" y="95" width="260" height="52" rx="10" fill="#92400e" stroke="#f5c542" strokeWidth="2.5" />
+      <rect x="30" y="95" width="260" height="12" rx="6" fill="#d97706" />
+      {/* Pot & Pan */}
+      <ellipse cx="95" cy="88" rx="28" ry="12" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
+      <rect x="73" y="65" width="44" height="22" rx="6" fill="#475569" />
+      <text x="95" y="56" textAnchor="middle" fontSize="18">🍲</text>
+      {/* Serving Plate */}
+      <ellipse cx="170" cy="92" rx="30" ry="10" fill="#f8fafc" stroke="#f5c542" strokeWidth="2" />
+      <text x="170" y="84" textAnchor="middle" fontSize="22">🟩</text>
+      {/* Chef */}
+      <circle cx="242" cy="64" r="16" fill="#fde68a" />
+      <rect x="228" y="34" width="28" height="18" rx="6" fill="#ffffff" />
+      <text x="242" y="132" textAnchor="middle" fill="#ffe270" fontSize="12" fontWeight="800">🍳 BẾP TẾT 3D</text>
+    </svg>
+  );
+}
